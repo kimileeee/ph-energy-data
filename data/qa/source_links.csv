@@ -11,14 +11,14 @@ oedc,OEDC,https://www.facebook.com/OEDCOfficial,"Olongapo Electricity Distributi
 pames,PAMES,,,none,
 sfelapco,SFELAPCO,https://www.facebook.com/sfelapco,San Fernando Electric Light and Power Company,facebook,
 tei,TEI,https://tarlacelectric.com/rate-schedule-customer-class,Rate Schedule / Customer Class – Tarlac Electric,website,200
-blci,BLCI,https://www.bohollight.com/main/power-rates-2024/,"Power Rates 2024 – Bohol Light Company, Inc.",website,ConnectError
+blci,BLCI,https://www.bohollight.com/main/power-rates-2024/,"Power Rates 2024 – Bohol Light Company, Inc.",website,200
 ceneco-nepc,CENECO/NEPC,https://www.facebook.com/negrospowerph,https://www.facebook.com/negrospowerph,facebook,
 meco,MECO,https://mecomactan.com/rates/,RATES,website,403
 more-power,MORE Power,https://morepower.com.ph/monthly-rates/,Rates « MORE Power,website,200
-veco,VECO,https://visayanelectric.com/page.html?main=clients&sub1=your%20bill&sub2=Average%20Monthly%20Rate,Average Monthly Rate,website,400
+veco,VECO,https://visayanelectric.com/page.html?main=clients&sub1=your%20bill&sub2=Average%20Monthly%20Rate,Average Monthly Rate,website,404
 cepalco,CEPALCO,https://www.facebook.com/cepalcoofficial/,https://www.facebook.com/cepalcoofficial/,facebook,
-clpc,CLPC,https://www.cotabatolight.com/index.php?option=com_content&view=article&id=330&Itemid=367,https://www.cotabatolight.com/index.php?option=com_content&view=article&id=330&Itemid=367,website,400
-dlpc,DLPC,https://www.davaolight.com/index.php/pages/rates,Monthly Rate Schedule,website,400
+clpc,CLPC,https://www.cotabatolight.com/index.php?option=com_content&view=article&id=330&Itemid=367,https://www.cotabatolight.com/index.php?option=com_content&view=article&id=330&Itemid=367,website,404
+dlpc,DLPC,https://www.davaolight.com/index.php/pages/rates,Monthly Rate Schedule,website,404
 ilpi,ILPI,https://www.facebook.com/iliganlight/photos,"Photos of Iligan Light & Power, Inc.",facebook,
 abreco,ABRECO,https://www.facebook.com/AbraElectricCoop/,Abra Electric Cooperative | Bangued,facebook,
 beneco,BENECO,https://www.beneco.com.ph/rates.php,Benguet Electric Cooperative | Electricity Rates,website,200
@@ -66,8 +66,8 @@ paleco,PALECO,https://paleco.net/paleco/rates-generation-charges/,https://paleco
 romelco,ROMELCO,https://www.facebook.com/officialromelco/photos,https://www.facebook.com/officialromelco/photos,facebook,
 tielco,TIELCO,https://tielcoelecdu.com/,TIELCO,website,403
 aleco,ALECO,https://web.alecoinc.com.ph/,Albay Electric Cooperative. Inc.,website,200
-canoreco,CANORECO,https://canoreco.com.ph/,https://canoreco.com.ph/,website,200
-casureco1,CASURECO1,https://www.casureco1.com/,CASURECO I,website,500
+canoreco,CANORECO,https://canoreco.com.ph/,https://canoreco.com.ph/,website,500
+casureco1,CASURECO1,https://www.casureco1.com/,CASURECO I,website,200
 casureco2,CASURECO2,https://casureco2.com.ph/,CASURECO II,website,200
 casureco3,CASURECO3,https://www.casureco3.com/rates.html,RATES,website,200
 casureco4,CASURECO4,https://www.casureco4.com/billingrates,https://www.casureco4.com/billingrates,website,200
@@ -92,13 +92,13 @@ boheco-i,BOHECO I,https://www.facebook.com/BOHECO1officialpage/photos_by,https:/
 boheco-ii,BOHECO II,https://boheco2.net/rate-advisory,Rate Advisory,website,ConnectError
 cebeco-i,CEBECO I,https://www.cebeco-1.com/2024-effective-power-rates,https://www.cebeco1.com/2024effectivepowerrates,website,200
 cebeco-ii,CEBECO II,https://www.facebook.com/cebeco2.official/photos,https://www.facebook.com/cebeco2.official/photos,facebook,
-cebeco-iii,CEBECO III,http://www.cebeco3.com.ph/2024/07/09/rate-schedule-for-the-year-2024/,RATE SCHEDULE FOR THE YEAR 2024 – CEBECO III,website,ConnectTimeout
+cebeco-iii,CEBECO III,http://www.cebeco3.com.ph/2024/07/09/rate-schedule-for-the-year-2024/,RATE SCHEDULE FOR THE YEAR 2024 – CEBECO III,website,404
 celco,CELCO,https://www.facebook.com/profile.php?id=100070228032299&sk=photos,https://www.facebook.com/profile.php?id=100070228032299&sk=photos,facebook,
 prosielco,PROSIELCO,https://prosielco.com/prosielco-unbundled-rate/,PROSIELCO Generation Charges/Unbundled Rate,website,200
 bileco,BILECO,https://www.facebook.com/bilecoofficial/photos,https://www.facebook.com/bilecoofficial/photos,facebook,
 esamelco,ESAMELCO,https://www.facebook.com/esamelco1977/photos,https://www.facebook.com/esamelco1977/photos,facebook,
 leyeco-1-dorelco,LEYECO 1/DORELCO,https://www.facebook.com/dorelco,DORELCO | Tolosa,facebook,
-leyeco-ii,LEYECO II,https://www.leyeco2.online/anonymous/rates-inquiry,https://www.leyeco2.online/anonymous/ratesinquiry,website,200
+leyeco-ii,LEYECO II,https://www.leyeco2.online/anonymous/rates-inquiry,https://www.leyeco2.online/anonymous/ratesinquiry,website,ConnectError
 leyeco-iii,LEYECO III,https://www.leyeco3.com/news-and-updates,News and Updates | leyeco3,website,200
 leyeco-iv,LEYECO IV,https://www.facebook.com/leyeco4/photos_by,https://www.facebook.com/leyeco4/photos_by,facebook,
 leyeco-v,LEYECO V,https://www.leyeco-v.com.ph/power-rate,LEYECO V Power Rate  Ormoc,website,200
@@ -122,7 +122,7 @@ daneco-nordeco,DANECO/NORDECO,https://www.facebook.com/nordecoinc/photos,https:/
 dasureco,DASURECO,https://www.facebook.com/DasurecoOfficial/photos,https://www.facebook.com/DasurecoOfficial/photos,facebook,
 doreco,DORECO,https://www.doreco.net/latest-power-rates/,https://www.doreco.net/latestpowerrates/,website,200
 cotelco,COTELCO,https://cotelco.com.ph/power-rates/,Power Rates | Cotelco Inc.,website,200
-ppalma,PPALMA,https://www.ppalmacotelco.com/powerrates,https://www.ppalmacotelco.com/powerrates,website,200
+ppalma,PPALMA,https://www.ppalmacotelco.com/powerrates,https://www.ppalmacotelco.com/powerrates,website,404
 socoteco-i,SOCOTECO I,https://www.facebook.com/socoteco1.koronadal/photos,https://www.facebook.com/socoteco1.koronadal/photos,facebook,
 socoteco-ii,SOCOTECO II,https://www.socoteco2.com/,https://www.socoteco2.com/,website,200
 sukelco,SUKELCO,https://www.facebook.com/sukelco/photos_by,https://www.facebook.com/sukelco/photos_by,facebook,

@@ -4,7 +4,7 @@ Built 16 Nov 2026 (one evening) as the optional prototype for the BetterGov Fell
 
 | Phase | Status | Notes |
 |---|---|---|
-| 1. Ingest DOE's rate sheet → tidy table, CSV/Parquet/datapackage | Done | 45,261 rows. Nov 2026 column is in the sheet but empty (not compiled yet). |
+| 1. Ingest DOE's rate sheet → tidy table, CSV/Parquet/datapackage | Done | 45,684 rows after the 4 Dec refresh. Nov 2026 is partly filled (96 of 141 residential); Dec 2026 column is in the sheet but empty. |
 | 2. Master list v0 with PSGC | Done | 137/141 with province codes; the other 4 serve only independent cities (codes in `psgc_independent_city_codes`). 1,648/1,664 listed areas matched. |
 | 3. Check DOE against utility sources | Done (2 utilities) | Meralco (residential + generation) and TEI (generation): 32/32 match. CELCOR, AEC, CEDC tried; not automatable without OCR or a working link. |
 | 4. Static view + JSON API | Done, local | Verified in the browser at desktop and phone widths, light and dark. |
@@ -14,6 +14,7 @@ Built 16 Nov 2026 (one evening) as the optional prototype for the BetterGov Fell
 | 8. Image reading, bill formula, basemap | Done, local | `extract.py` (OCR + vision model + schema + checks) reads AEC and CEDC images; text parsers fall back to it; inbox for Facebook-only utilities. `billcalc.py` formula, tested on CELCOR. Map moved to MapLibre over OpenFreeMap with click-to-zoom place panel. |
 | 9. Outages exploration | Done (17 Nov) | `pipeline/outages.py`: Meralco 2026 planned interruptions (HTML) and AEC since Sep 2026 (OCR + model), barangays → PSGC. `pipeline/reliability.py`: NEA SAIFI/SAIDI for 121 ECs, 10 quarters (reports on public Google Drive). ERC publishes none; NGCP has a today-only outlook feed. Meralco's terms forbid robots and republishing; Kim decided to publish the table anyway (17 Nov) and a sanctioned route is still the aim. See `OUTAGES.md`. |
 | 10. Power interruptions on the site | Done (17 Nov), deployed | Explorer card per utility (NEA's full-year SAIFI/SAIDI vs the cooperative median, NEA's flags, every quarter with its page in NEA's report; private utilities say ERC doesn't publish), map "Colour by: Hours without power" (`measure=saidi` in the hash), table column, `/api/reliability.json` + OpenAPI, methodology section. |
+| 11. Refresh + DOE revision log | Done (4 Dec), local, not committed | Full rerun: DOE filled Nov 2026 and revised 47 earlier cells (37 NDA → number, 10 changed or removed: PELCO I industrial Aug–Oct ~7.8 → ~11.9, AKELCO and MOELCI II Oct generation, MECO industrial May 2024 → NDA, NONECO's `Jan-16` fixed). `doe.py` now appends changed cells to `data/qa/doe_revisions.csv` (old + new value, fetch date) before overwriting `rates.csv`; blank → number is new data, not logged. Latest-month coverage now counts DOE's not-yet-filled blanks (was 100%, now 68%). Nov checks: Meralco, AEC, TEI and CELCOR generation match DOE; CELCOR Nov residential and CEDC Oct residential are mismatches in their known patterns. |
 | Deploy | Done (17 Nov) | Public repo github.com/kimileeee/ph-energy-data; Vercel project ph-energy-data (scope kimileeees-projects), Git-connected; live at https://ph-energy-data.vercel.app. Link added to the Notion application page. |
 
 ## Deviations from the brief, and why

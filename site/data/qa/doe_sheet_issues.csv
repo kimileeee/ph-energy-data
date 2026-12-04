@@ -17,7 +17,6 @@ outside 1.0-40.0 PHP/kWh,BISELCO,residential,2020-12,0.83,,87
 outside 1.0-40.0 PHP/kWh,BISELCO,industrial,2020-10,0.83,,87
 outside 1.0-40.0 PHP/kWh,BISELCO,industrial,2020-11,0.83,,87
 outside 1.0-40.0 PHP/kWh,BISELCO,industrial,2020-12,0.83,,87
-unparseable cell,NONECO,residential,2026-10,Jan-16,,112
 outside 1.0-40.0 PHP/kWh,BANELCO,commercial,2018-12,6447.0,,126
 outside 1.0-40.0 PHP/kWh,BOHECO II,commercial,2019-02,0.09,,128
 outside 1.0-40.0 PHP/kWh,SOLECO,commercial,2022-01,0.0,,146

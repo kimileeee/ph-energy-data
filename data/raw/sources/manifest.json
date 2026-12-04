@@ -499,16 +499,6 @@
     "sha256": "8de93e60ce429e22368117ceab990f6c6b680b6d999d7201bcd38f8bc6e87493",
     "url": "https://www.clarkelectric.ph/sites/default/files/inline-images/gencharge07.jpg"
   },
-  "cedc/2025-12-dec2025_gencharge.png": {
-    "bytes": 64555,
-    "sha256": "08973bd665ce99fa85b318a37e3ffc90d6abdba240116b8bc9371bbcba80ef10",
-    "url": "https://www.clarkelectric.ph/sites/default/files/inline-images/dec2025_gencharge.png"
-  },
-  "cedc/2025-12-dec2025_monthlyrates.png": {
-    "bytes": 50516,
-    "sha256": "33ef0aa80de95e8a3e2cca9cd134d6d45fc9e1a669c934eeb40e1e56316c80fa",
-    "url": "https://www.clarkelectric.ph/sites/default/files/inline-images/dec2025_monthlyrates.png"
-  },
   "cedc/2026-01-gencharge01.png": {
     "bytes": 127219,
     "sha256": "56200a262fec985077ad0d6feb461b5ae600002b99f992c9c15247bba4460092",
@@ -609,11 +599,6 @@
     "sha256": "ae7a2a2d401bf7f1c7c2a4ecc5244a93e2e29559c8d1b8c07010e1a5defb0654",
     "url": "https://www.clarkelectric.ph/sites/default/files/inline-images/monthlyrate10.png"
   },
-  "celcor/2025-12-residential-bills.pdf": {
-    "bytes": 64433,
-    "sha256": "fe0c3b37390dd35aa892aed460289ead53ca2743897d0909ecb4a2c081991f16",
-    "url": "https://restapi.celcor.com.ph/files/rates/Residential_Bills_at_Typical_Consumption_2025-12.pdf"
-  },
   "celcor/2026-01-residential-bills.pdf": {
     "bytes": 64664,
     "sha256": "09afcfcd257ff03f25d124c32509787dd2a0a641c1991153aa2b9a5b2d9c82b6",
@@ -663,6 +648,11 @@
     "bytes": 64980,
     "sha256": "9ea243cbfb0134fa1d1f2dc215c323cb5aedb47af4153a6b7a2403d48165306e",
     "url": "https://restapi.celcor.com.ph/files/rates/Residential_Bills_at_Typical_Consumption_2026-10.pdf"
+  },
+  "celcor/2026-11-residential-bills.pdf": {
+    "bytes": 65008,
+    "sha256": "cd1a7985688db065277d73cee54361b5dbf5764cdd462d59864539a6b501d4af",
+    "url": "https://restapi.celcor.com.ph/files/rates/Residential_Bills_at_Typical_Consumption_2026-11.pdf"
   },
   "meralco/2018-01-meralco-doc-6914056702e755b7.pdf": {
     "bytes": 317310,
@@ -1024,21 +1014,6 @@
     "sha256": "bc7da128adf6f32423edf984c28a76019a0a17c90f655eb438ab87c5fa07a8b3",
     "url": "https://www.meralco.com.ph/uploads/documents/legacy-documents/v2/unclassified/bc/meralco-doc-bc7da128adf6f324.pdf?v=1788354141"
   },
-  "meralco/2025-12-meralco-doc-113dcee7e5b14d33.pdf": {
-    "bytes": 117448,
-    "sha256": "113dcee7e5b14d3307cdc2f901f7fbd8efafa7f5c121b071b04ac22c74843ccc",
-    "url": "https://www.meralco.com.ph/uploads/documents/legacy-documents/v2/unclassified/11/meralco-doc-113dcee7e5b14d33.pdf?v=1788353405"
-  },
-  "meralco/2025-12-meralco-doc-5a76e545d3273652.pdf": {
-    "bytes": 201008,
-    "sha256": "5a76e545d3273652d84efeffc6a9bd4cae2ab2ae1ae6e30b173cd803ddbfff34",
-    "url": "https://www.meralco.com.ph/uploads/documents/legacy-documents/v2/unclassified/5a/meralco-doc-5a76e545d3273652.pdf?v=1788353713"
-  },
-  "meralco/2025-12-meralco-doc-c61f7c4a800c18c3.pdf": {
-    "bytes": 280358,
-    "sha256": "c61f7c4a800c18c3d468b017f3fda920f0f00454e5af6884815f92a7a79213a1",
-    "url": "https://www.meralco.com.ph/uploads/documents/legacy-documents/v2/unclassified/c6/meralco-doc-c61f7c4a800c18c3.pdf?v=1788354185"
-  },
   "meralco/2026-01-meralco-doc-338e4b8d9859587e.pdf": {
     "bytes": 283673,
     "sha256": "338e4b8d9859587eb5fee3838ff95b244254a1d875625992d06f208bc01607e8",
@@ -1218,5 +1193,10 @@
     "bytes": 697561,
     "sha256": "95c5a8193890a611eb07e74b25a022ed7937cf109d96ac57a488138f1eab1c0d",
     "url": "https://tarlacelectric.com/wp-content/uploads/2026/10/Detailed-Rate-Schedule-October-2026_1.pdf"
+  },
+  "tei/2026-11.pdf": {
+    "bytes": 697078,
+    "sha256": "156fcd6819f6dc425700ed8bd4beb060bf2bd9302798b0939481e53fdde5be2e",
+    "url": "https://tarlacelectric.com/wp-content/uploads/2026/11/Detailed-Rate-Schedule-November-2026.pdf"
   }
 }

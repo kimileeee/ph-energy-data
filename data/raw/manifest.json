@@ -1,23 +1,27 @@
 {
   "doe_0.csv": {
     "url": "https://docs.google.com/spreadsheets/d/1oGc1iGpacELS6tkHjesvAeKZo8v2iv4UkYFY04e0p-I/export?format=csv&gid=0",
-    "bytes": 106827
+    "bytes": 107620
   },
   "doe_441532959.csv": {
     "url": "https://docs.google.com/spreadsheets/d/1oGc1iGpacELS6tkHjesvAeKZo8v2iv4UkYFY04e0p-I/export?format=csv&gid=441532959",
-    "bytes": 102822
+    "bytes": 103527
   },
   "doe_1244383053.csv": {
     "url": "https://docs.google.com/spreadsheets/d/1oGc1iGpacELS6tkHjesvAeKZo8v2iv4UkYFY04e0p-I/export?format=csv&gid=1244383053",
-    "bytes": 99862
+    "bytes": 100499
   },
   "doe_714337242.csv": {
     "url": "https://docs.google.com/spreadsheets/d/1oGc1iGpacELS6tkHjesvAeKZo8v2iv4UkYFY04e0p-I/export?format=csv&gid=714337242",
-    "bytes": 97863
+    "bytes": 98513
   },
   "doe_rates.xlsx": {
     "url": "https://docs.google.com/spreadsheets/d/1oGc1iGpacELS6tkHjesvAeKZo8v2iv4UkYFY04e0p-I/export?format=xlsx",
-    "bytes": 1234200
+    "bytes": 1240660
+  },
+  "geo/geojson-lowres.zip": {
+    "url": "https://github.com/faeldon/philippines-json-maps/releases/download/v1.1.1/geojson-lowres.zip",
+    "bytes": 4909257
   },
   "wikipedia/du_list.wiki": {
     "url": "https://en.wikipedia.org/w/index.php?title=List_of_electric_distribution_utilities_in_the_Philippines&action=raw",
@@ -36,5 +40,5 @@
     "url": "https://raw.githubusercontent.com/bendlikeabamboo/barangay/v2026.10.12.0/barangay/data/barangay_flat.json",
     "rows": 42010
   },
-  "_fetched_at": "2026-11-16T12:36:28+00:00"
+  "_fetched_at": "2026-12-04T06:23:17+00:00"
 }
