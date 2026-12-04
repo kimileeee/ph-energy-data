@@ -5,7 +5,7 @@ Run: uv run python -m pipeline.test_pipeline   (also works under pytest)
 
 from pipeline.billcalc import bill
 from pipeline.coverage import acronym_key, area_items, full_key, match_areas, norm
-from pipeline.doe import month_key, parse_value, slug
+from pipeline.doe import month_key, parse_value, revisions, slug
 from pipeline.extract import check_sums, ground
 from pipeline.reliability import ROW as NEA_ROW, issues as nea_issues, number as nea_number
 from pipeline.outages import Places, barangay_mentions, check_notice, key, list_items, window
@@ -19,6 +19,21 @@ def test_doe_cells():
     assert parse_value("") == (None, "blank")
     assert parse_value("Jan-16") == (None, "unparsed:Jan-16")  # a date typed into a rate cell
     assert month_key("Jan-18") == "2018-01" and month_key("Nov-26") == "2026-11"
+
+
+def test_doe_revisions():
+    import pandas as pd
+    nan = float("nan")
+    def rows(vals):  # vals: (month, residential, res_note, generation, gen_note)
+        return pd.DataFrame([{"utility_id": "x", "month": m, "customer_class": c, "rate_php_per_kwh": r if c == "residential" else nan,
+                              "rate_note": rn if c == "residential" else "blank", "generation_charge": g, "generation_note": gn}
+                             for m, r, rn, g, gn in vals for c in ("residential", "commercial", "industrial")])
+    old = rows([("2026-10", nan, "NDA", 5.39, ""), ("2026-11", nan, "blank", nan, "blank"), ("2026-09", 11.0, "", nan, "unparsed:Jan-16")])
+    new = rows([("2026-10", 12.2, "", 8.43, ""), ("2026-11", 15.55, "", 7.0, ""), ("2026-09", 11.0, "", 17.63, "")])
+    got = {(r.tab, r.month, r.old_value, r.new_value) for r in revisions(old, new, {"x": "X"}, {"x": 9}, "2026-12-04").itertuples()}
+    # NDA -> number and number -> number are revisions; blank -> number (month newly compiled) is not; 11 == 11.0
+    assert got == {("residential", "2026-10", "NDA", "12.2"), ("generation", "2026-10", "5.39", "8.43"),
+                   ("generation", "2026-09", "Jan-16", "17.63")}, got
 
 
 def test_ids():

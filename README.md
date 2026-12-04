@@ -14,7 +14,7 @@ Prototype for the BetterGov Fellowship 2026 Energy track. Not an official DOE pr
 | `data/utilities.csv` / `.parquet` | Master list v0. One row per utility: stable `utility_id`, name as DOE prints it, full name, type, grid, region (+ PSGC region code), island, PSGC province codes of the franchise area, independent cities served, DOE's source link, coverage note. |
 | `data/utility_areas.csv` / `.parquet` | City/municipality-level franchise areas with PSGC codes and qualifiers ("Some areas only", "Off-the-grid"). |
 | `data/datapackage.json` | Frictionless Data Package describing every file, with primary and foreign keys. |
-| `data/qa/` | `discrepancies.csv` (DOE vs. utility documents), `doe_sheet_issues.csv`, `source_links.csv`, `unmatched_areas.csv`, `areas_outside_doe_region.csv`. |
+| `data/qa/` | `discrepancies.csv` (DOE vs. utility documents), `doe_sheet_issues.csv`, `doe_revisions.csv` (cells DOE changed after we published them, old and new value), `source_links.csv`, `unmatched_areas.csv`, `areas_outside_doe_region.csv`. |
 | `reports/discrepancy-report.md` | Human-readable summary of the checks, regenerated each run. |
 | `site/` | Static site, no dependencies or trackers: `index.html` + `app.js` (explorer with Chart / Map / Table tabs), `checks.html` + `checks.js` (every DOE-vs-source comparison with a docked viewer of the source page, value highlighted), `data.html` + `data.js` (downloads and a Swagger-style API reference read from `openapi.json`), `methodology.html` (generated), `style.css`. Data under `site/api/`, map geometry in `site/geo/`, mirrored source PDFs in `site/sources/`, page images in `site/evidence/`. |
 

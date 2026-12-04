@@ -26,6 +26,7 @@ RESOURCES = {
     "utility_areas": "Cities and municipalities each utility serves (as listed by the coverage source), with PSGC codes.",
     "qa/discrepancies": "DOE's figures checked against the utility's own published rate documents.",
     "qa/doe_sheet_issues": "Problems found in DOE's sheet itself: cross-tab disagreements, implausible and unparseable cells.",
+    "qa/doe_revisions": "Cells DOE changed in its sheet after an earlier build printed them, with both values. Append-only; the dataset follows DOE's latest value.",
     "qa/source_links": "Reachability of each link in DOE's SOURCES column.",
     "qa/unmatched_areas": "Areas the coverage source lists that could not be matched to one PSGC code.",
     "filled": "Cells DOE's sheet leaves empty (NDA or blank) that the utility's own rate document fills, with the document.",
@@ -46,6 +47,9 @@ DESCRIPTIONS = {
     "saifi": "System Average Interruption Frequency Index: sustained interruptions per customer, year to date (inferred). Null where NEA printed no figure.",
     "saidi_minutes": "System Average Interruption Duration Index: minutes without power per customer, year to date (inferred).",
     "period": "Quarter, YYYY-Qn; Q4 is the full year.",
+    "detected": "Date of the fetch that first saw the change (YYYY-MM-DD).",
+    "old_value": "The cell as DOE printed it before: a number, NDA, or the raw text of an unparseable cell.",
+    "new_value": "The cell as DOE prints it now.",
     "missing": "NEA's code where it printed no figure (dns/nds: did not submit; nda: no data submitted; inc: incomplete).",
 }
 
@@ -94,7 +98,7 @@ def datapackage(frames: dict[str, pd.DataFrame], stats: dict) -> dict:
 
 def coverage_stats(rates: pd.DataFrame, utilities: pd.DataFrame, areas: pd.DataFrame, disc: pd.DataFrame,
                    issues: pd.DataFrame, links: pd.DataFrame) -> dict:
-    compiled = rates[rates.rate_note != "blank"]  # blank = month not compiled yet (whole column empty)
+    compiled = rates[rates.rate_note != "blank"]  # blank = not compiled yet (a whole new month, or the rest of a month DOE is still filling)
     months = sorted(compiled.month.unique())
     latest = months[-1]
     gen = compiled.drop_duplicates(["utility_id", "month"])
@@ -111,7 +115,8 @@ def coverage_stats(rates: pd.DataFrame, utilities: pd.DataFrame, areas: pd.DataF
         "nda_share": round(float((compiled.rate_note == "NDA").mean()), 4),
         "nda_share_by_class": compiled.assign(nda=compiled.rate_note == "NDA").groupby("customer_class").nda.mean().round(4).to_dict(),
         "generation_cells": len(gen), "generation_nda_share": round(float((gen.generation_note == "NDA").mean()), 4),
-        "latest_month_residential_coverage": round(float(compiled[(compiled.month == latest) & (compiled.customer_class == "residential")].rate_php_per_kwh.notna().mean()), 4),
+        # over all utilities, not just compiled cells: DOE fills a month gradually, leaving the rest blank
+        "latest_month_residential_coverage": round(float(rates[(rates.month == latest) & (rates.customer_class == "residential")].rate_php_per_kwh.notna().mean()), 4),
         "utilities_with_any_residential_value": int(compiled[compiled.customer_class == "residential"].groupby("utility_id").rate_php_per_kwh.count().gt(0).sum()),
         "utilities_with_province_psgc": int((utilities.psgc_province_codes.fillna("") != "").sum()),
         "areas_listed": int(utilities.area_count_listed.sum()), "areas_matched_to_psgc": len(areas),

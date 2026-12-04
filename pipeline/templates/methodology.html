@@ -177,8 +177,9 @@ effective rate(Q) = bill(Q) ÷ Q</pre>
     <div id="qa">
       <dt>Problems found in DOE's sheet</dt>
       <dd>
-        <p>The build found <strong>{{issues_total}} problems</strong> in the sheet itself: {{issues_outside}} values outside {{plaus_lo}}–{{plaus_hi}} PHP/kWh (negative rates, and one figure in the thousands), {{issues_tabs}} rows where the tabs disagree about the same utility's grid, region or name, and {{issues_unparsed}} cell holding a date where a rate should be.</p>
+        <p>The build found <strong>{{issues_total}} problems</strong> in the sheet itself: {{issues_outside}} values outside {{plaus_lo}}–{{plaus_hi}} PHP/kWh (negative rates, and one figure in the thousands), {{issues_tabs}} rows where the tabs disagree about the same utility's grid, region or name, and {{issues_unparsed}} cells that do not read as a number (earlier builds found a date typed where a rate should be).</p>
         <p>These values stay in the data exactly as DOE entered them, listed in <a href="data/qa/doe_sheet_issues.csv">doe_sheet_issues.csv</a>. They are left out of medians, charts and the map. Where the tabs disagree, the master list follows the residential tab.</p>
+        <p><strong>DOE revises its sheet.</strong> Each build compares DOE's sheet with the previous build, cell by cell, before the dataset is overwritten. Since {{rev_since}} it has logged {{rev_total}} changed cells: {{rev_filled}} were NDA and now hold a number, and {{rev_changed}} replaced one figure with another or removed one. The dataset follows DOE's latest value; the earlier one is kept in <a href="data/qa/doe_revisions.csv">doe_revisions.csv</a>. A month DOE fills in for the first time is new data, not a revision, and is not logged.</p>
       </dd>
     </div>
 

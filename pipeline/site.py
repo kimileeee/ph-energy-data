@@ -84,6 +84,8 @@ def values() -> dict[str, str]:
     areas = pd.read_csv(DATA / "utility_areas.csv", dtype=str, keep_default_na=False)
     disc = pd.read_csv(DATA / "qa" / "discrepancies.csv", dtype=str, keep_default_na=False)
     issues = pd.read_csv(DATA / "qa" / "doe_sheet_issues.csv", dtype=str)
+    revs = pd.read_csv(DATA / "qa" / "doe_revisions.csv", dtype=str, keep_default_na=False)
+    rev_changed = revs[~revs.old_value.isin(["NDA", "blank"])]
     geo = json.loads((ROOT / "site" / "geo" / "municipalities.geojson").read_text())
 
     res = rates[(rates.customer_class == "residential") & (rates.rate_note != "blank")].merge(utilities[["utility_id", "grid"]])
@@ -214,6 +216,8 @@ def values() -> dict[str, str]:
         "issues_outside": n(int(lead.filter(like="outside").sum())),
         "issues_tabs": n(int(lead.get("attribute differs across tabs", 0))),
         "issues_unparsed": n(int(lead.get("unparseable cell", 0))),
+        "rev_total": n(len(revs)), "rev_filled": n(len(revs) - len(rev_changed)), "rev_changed": n(len(rev_changed)),
+        "rev_since": month(revs.detected.min()[:7]) if len(revs) else "–",
         "issues_bad": n(int(lead.filter(like="outside").sum()) + int(lead.get("unparseable cell", 0))),
         "with_prov": n(s["utilities_with_province_psgc"]),
         "without_prov": n(s["utilities"] - s["utilities_with_province_psgc"]),

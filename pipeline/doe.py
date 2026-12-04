@@ -1,10 +1,12 @@
 """Parse DOE's hand-compiled rate sheet into a tidy long table and a master-list base.
 
 Inputs:  data/raw/doe_<gid>.csv (values as DOE displays them), data/raw/doe_rates.xlsx (hyperlinks)
-Outputs: data/rates.csv, data/utilities.csv (id registry + DOE attributes), data/qa/doe_sheet_issues.csv
+Outputs: data/rates.csv, data/utilities.csv (id registry + DOE attributes), data/qa/doe_sheet_issues.csv,
+         data/qa/doe_revisions.csv (append-only: cells DOE changed since the last build)
 """
 
 import csv
+import json
 import re
 import unicodedata
 from datetime import datetime
@@ -79,6 +81,55 @@ def load_registry() -> dict[str, str]:
     return dict(pd.read_csv(path, dtype=str, keep_default_na=False)[["doe_name", "utility_id"]].values)
 
 
+REV_COLS = ["detected", "utility_id", "doe_name", "tab", "month", "old_value", "new_value", "sheet_row"]
+
+
+def printed(value, note: str) -> str:
+    """A cell as DOE printed it: the number, NDA, blank, or the raw unparsed text."""
+    if pd.notna(value):
+        return f"{float(value):g}"
+    return note.split(":", 1)[1] if note.startswith("unparsed:") else note
+
+
+def revisions(old: pd.DataFrame, new: pd.DataFrame, names: dict, rows: dict, detected: str) -> pd.DataFrame:
+    """Cells whose printed value changed between two builds of rates.csv.
+
+    A cell that was blank (month not compiled yet) and is now filled is new data, not a revision, so it is skipped.
+    Generation repeats on every class row, so it is compared once per utility-month.
+    """
+    key = ["utility_id", "month"]
+    out = []
+    for tab, val, note, k in [(c, "rate_php_per_kwh", "rate_note", key + ["customer_class"]) for c in CLASSES] + \
+                             [("generation", "generation_charge", "generation_note", key)]:
+        o, n = (d[d.customer_class == (tab if tab != "generation" else "residential")] for d in (old, new))
+        m = o.merge(n, on=k, suffixes=("_old", "_new"))
+        for r in m.itertuples(index=False):
+            r = r._asdict()
+            a, b = printed(r[f"{val}_old"], r[f"{note}_old"]), printed(r[f"{val}_new"], r[f"{note}_new"])
+            if a != b and a != "blank":
+                out.append({"detected": detected, "utility_id": r["utility_id"], "doe_name": names[r["utility_id"]],
+                            "tab": tab, "month": r["month"], "old_value": a, "new_value": b,
+                            "sheet_row": rows[r["utility_id"]]})
+    return pd.DataFrame(out, columns=REV_COLS)
+
+
+def log_revisions(rates: pd.DataFrame, utilities: list[dict]) -> int:
+    """Append changed cells to qa/doe_revisions.csv before rates.csv is overwritten, so DOE's earlier figures survive."""
+    old_path, log = DATA / "rates.csv", DATA / "qa" / "doe_revisions.csv"
+    if not old_path.exists():
+        return 0
+    old = pd.read_csv(old_path, keep_default_na=False, na_values=[""], dtype={"month": str})
+    old[["rate_note", "generation_note"]] = old[["rate_note", "generation_note"]].fillna("")
+    manifest = RAW / "manifest.json"
+    detected = json.loads(manifest.read_text())["_fetched_at"][:10] if manifest.exists() else ""
+    new = revisions(old, rates, {u["utility_id"]: u["doe_name"] for u in utilities},
+                    {u["utility_id"]: u["doe_sheet_row"] for u in utilities}, detected)
+    prev = pd.read_csv(log, dtype=str, keep_default_na=False) if log.exists() else pd.DataFrame(columns=REV_COLS)
+    both = pd.concat([prev, new.astype(str)], ignore_index=True).drop_duplicates()
+    both.to_csv(log, index=False)
+    return len(both) - len(prev)
+
+
 def main() -> None:
     tabs = {}
     for idx, (gid, kind) in enumerate(TABS.items()):
@@ -135,10 +186,12 @@ def main() -> None:
     # generation repeats on each class row; dedupe its issues
     qa = pd.DataFrame(issues).drop_duplicates()
     (DATA / "qa").mkdir(exist_ok=True)
+    revised = log_revisions(rates, utilities)
     rates.to_csv(DATA / "rates.csv", index=False)
     pd.DataFrame(utilities).to_csv(DATA / "utilities_doe.csv", index=False)
     qa.to_csv(DATA / "qa" / "doe_sheet_issues.csv", index=False)
-    print(f"rates: {len(rates):,} rows, {rates.utility_id.nunique()} utilities, {len(base_months)} months; issues: {len(qa)}")
+    print(f"rates: {len(rates):,} rows, {rates.utility_id.nunique()} utilities, {len(base_months)} months; issues: {len(qa)}; "
+          f"revised cells logged: {revised}")
 
 
 if __name__ == "__main__":
