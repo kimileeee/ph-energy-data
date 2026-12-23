@@ -34,3 +34,7 @@ Always use absolute paths in Bash.
 - **Don't hand-edit `?v=` stamps** on script/style links; `pipeline/site.py` rewrites them each build.
 - Raw utility PDFs are gitignored; `data/raw/sources/manifest.json` keeps URL + sha256.
 - Ask Kim before creating a public GitHub repo or deploying.
+
+## Checks before finishing
+
+Run `scripts/check.sh --fast` before calling work done; `scripts/check.sh` runs everything. In Claude Code cloud sessions a Stop hook (`.claude/hooks/on-stop.sh`) runs the fast check before the session may finish; it does nothing locally. `.claude/settings.json` holds that hook and the deny rules. Claude cannot edit those files or `scripts/check.sh`; change them by hand.
