@@ -69,7 +69,12 @@ jobs:
             exit 1
           fi
 
-      # Last, so the new data has already arrived: a red run is what makes GitHub email the owner.
-      - name: Fail if a source needs a look
+      # With new data, the pull request already lists the failed sources. Without any, no pull request opens,
+      # so the run has to go red for anyone to hear about it.
+      - name: Say if a source needs a look
         if: steps.refresh.outputs.problems != '0'
-        run: echo "::error::A source failed; see the run summary." && exit 1
+        env:
+          CHANGED: ${{ steps.refresh.outputs.changed }}
+        run: |
+          if [ "$CHANGED" = 'true' ]; then echo "::warning::A source failed; the summary lists it."; exit 0; fi
+          echo "::error::A source failed and nothing else changed; see the run summary."; exit 1

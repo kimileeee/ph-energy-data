@@ -50,7 +50,8 @@ python3 -m http.server 8765 --directory site   # then open http://localhost:8765
 
 `.github/workflows/refresh-data.yml` runs `python -m pipeline.refresh` on the 15th of each month (and from the **Run workflow** button) and opens a pull request whose text says what changed: new, revised and removed DOE figures, figures read from utilities' documents, gaps filled, and any source that failed. Merging it publishes the data; nothing goes live by itself.
 
-- A source that is down or redesigned doesn't stop the others. Its earlier figures stay, the pull request names it, and the run ends red so GitHub emails the owner.
+- A source that is down or redesigned doesn't stop the others. Its earlier figures stay, and the pull request names it. If nothing else changed there is no pull request, so the run ends red instead.
+- CEDC's site refuses GitHub's servers (403 on 31 Dec 2026). Its new figures need `uv run python -m pipeline.refresh` on a computer at home.
 - History only grows: a figure once collected stays with its evidence after its month leaves the 12-month window.
 - Documents already read are not read again; `python -m pipeline.verify --reread` ignores that.
 - If DOE's sheet comes back without a utility, or missing more than 2% of its figures, the run stops before writing anything.
