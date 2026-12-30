@@ -35,7 +35,29 @@ Built 16 Nov 2026 (one evening) as the optional prototype for the BetterGov Fell
 - **Image extraction runs on the local `claude` CLI** because no API key is configured here; CI needs `ANTHROPIC_API_KEY` and Tesseract in place of Apple Vision.
 - **Methodology figures are computed at build time** (`pipeline/site.py`), not fetched by JS, so the page reads with JS off.
 
+## Plan, January to March 2027
+
+Replaces the December to March plan. **Working dates, to be confirmed:** start Monday 4 January, demo-ready Friday 12 March. The organizers' guidelines put final submission and Demo Day in March and closeout on 31 March, without days. Being ready by 12 March leaves room for either to fall early; if the start slips, cut from the February scraper batches, not from March.
+
+| Dates | Work | Done when |
+|---|---|---|
+| 4–15 Jan | Agree the ground: schema, what counts as a utility, and feed formats with DOE and the coalition's analyst. Send DOE the residential-rate questions. | Schema agreed in writing; questions sent |
+| 18–29 Jan | Master list v1: ERC/NEA/DOE source IDs, suppliers, a better coverage source than Wikipedia. Monthly scheduled run, with the image reader in CI. | Master list v1 published; one unattended run succeeds |
+| 1–12 Feb | Scrapers, batch 1: utilities whose websites publish text or tables. Price table v1 with discrepancy reports. | Price table v1 released after the analyst's check |
+| 15–26 Feb | Scrapers, batch 2: image sources. MCP server. DOE dashboard feeds, if access is agreed. Feature freeze on 26 Feb. | Freeze; coverage count published |
+| 1–12 Mar | Coalition review fixes, documentation, maintenance runbook, demo rehearsal. | Demo-ready |
+| 15–31 Mar | Buffer, final submission, Demo Day, closeout. | Submitted and presented |
+
+What changed from the December plan:
+
+- **Already built:** master list v0, the API and the consumer view, so they no longer take plan time.
+- **At risk: DOE dashboard feeds.** They need DOE's agreement on access and format. Decide by 29 January; without it, publish the format and a sample feed instead.
+- **Narrowed: utility coverage.** Every utility that publishes online is not realistic by 26 February: five are read today, DOE links 54 only to Facebook, and 20 of the linked websites did not load when checked. Target the readable websites and report the count.
+- **Out of the window:** ERC generation-charge filings (needs ERC's agreement) and the utility filing portal (needs a DOE circular). Both stay as recommendations at handover.
+
 ## Next
+
+Undated backlog; the plan above says when each item is due.
 
 1. Run the image reader in CI (Anthropic API key + Tesseract instead of Apple Vision) and extend discovery to more utilities; for the 54 Facebook-only utilities, the inbox now and a filing template later.
 2. Ask DOE about the 18 residential differences (CELCOR's method, AEC's Aug 2026 jump, CEDC below its own pre-tax charges); see the checks page.
