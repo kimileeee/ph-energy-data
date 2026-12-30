@@ -20,6 +20,7 @@ import io
 import json
 import re
 import shutil
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from urllib.parse import urljoin, urlparse
@@ -29,7 +30,7 @@ import pandas as pd
 import pdfplumber
 from PIL import Image
 
-from pipeline.fetch import RAW
+from pipeline.fetch import PROBLEMS, RAW, problem
 
 DATA = RAW.parent
 SITE = DATA.parent / "site"
@@ -67,6 +68,10 @@ NOT_AUTOMATED = [
 ]
 
 manifest: dict[str, dict] = {}
+# The last run's manifest and comparisons, as committed. A document already read isn't read again, and a figure once
+# collected stays collected when its source is down or its month leaves the window. --reread ignores what was read.
+PREVIOUS: dict[str, dict] = json.loads((SRC / "manifest.json").read_text()) if (SRC / "manifest.json").exists() else {}
+REREAD = "--reread" in sys.argv
 
 
 def client() -> httpx.Client:
@@ -83,6 +88,33 @@ def fetch(c: httpx.Client, url: str, cache_name: str) -> bytes:
     body = path.read_bytes()
     manifest[cache_name] = {"url": url, "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)}
     return body
+
+
+def listing(c: httpx.Client, url: str) -> str:
+    """A page that lists documents: always fetched fresh, and an error page raises instead of reading as an empty list."""
+    r = c.get(url)
+    r.raise_for_status()
+    return r.text
+
+
+def seed_cache() -> None:
+    """The mirrored documents in site/sources are the cache a fresh clone starts from."""
+    for f in (SITE / "sources").rglob("*"):
+        doc = SRC / f.relative_to(SITE / "sources")
+        if f.is_file() and not doc.exists():
+            doc.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, doc)
+
+
+def already_read(doc: str) -> bool:
+    """Read by an earlier run, and no cached reading here to rebuild its rows from: the committed rows stand."""
+    from pipeline.extract import CACHE
+
+    prev = PREVIOUS.get(doc)
+    if REREAD or not prev or prev.get("unread") or any(CACHE.glob(f"{prev['sha256']}-*.json")):
+        return False
+    manifest[doc] = prev
+    return True
 
 
 def pdf_text(body: bytes) -> str:
@@ -193,7 +225,7 @@ def scrape_meralco(months: list[str]) -> list[dict]:
     base = SOURCES["meralco"]["archive"]
     out = []
     with client() as c:
-        html = fetch(c, base, "meralco/rates-archive.html").decode("utf-8", "ignore")
+        html = listing(c, base)
         links: dict[str, list[str]] = {}
         for href, label in re.findall(r'href="([^"]+\.pdf[^"]*)"[^>]*>\s*(?:<[^>]+>\s*)*([A-Z][a-z]+ 20\d\d)', html):
             mon, yr = label.split()
@@ -212,7 +244,7 @@ def scrape_meralco(months: list[str]) -> list[dict]:
                 try:
                     got = meralco_bills(pdf_text(body))
                 except ValueError as e:  # layout changed: read it like any other document instead of failing
-                    print(f"meralco {key}: {e}; reading it as an image")
+                    problem("meralco", f"{key}: {e}; tried reading it as an image")
                     out += from_extracted("meralco", doc, url, base, "Meralco residential bills", [key])
                     break
                 if got:
@@ -231,8 +263,8 @@ def scrape_meralco(months: list[str]) -> list[dict]:
 def scrape_celcor(months: list[str]) -> list[dict]:
     out = []
     with client() as c:
-        listing = c.get(SOURCES["celcor"]["api"], headers={"Origin": "https://www.celcor.com.ph"}).json()
-        for item in listing:
+        files = c.get(SOURCES["celcor"]["api"], headers={"Origin": "https://www.celcor.com.ph"}).raise_for_status().json()
+        for item in files:
             key = item["BillMonth"][:7]
             if item["Category"] != "Residential Bill at Typical Consumption" or key not in months:
                 continue
@@ -242,7 +274,7 @@ def scrape_celcor(months: list[str]) -> list[dict]:
             try:
                 got = celcor_bills(pdf_text(body))
             except ValueError as e:
-                print(f"celcor {key}: {e}; reading it as an image")
+                problem("celcor", f"{key}: {e}; tried reading it as an image")
                 out += from_extracted("celcor", doc, url, SOURCES["celcor"]["archive"], "CELCOR residential bills", [key])
                 continue
             levels = got.pop("_levels")
@@ -263,8 +295,9 @@ def scrape_tei(months: list[str]) -> list[dict]:
             y, m = key.split("-")
             page = f"https://tarlacelectric.com/rate-schedule-of-{MONTHS[int(m) - 1]}-{y}"
             r = c.get(page)
-            if r.status_code != 200:
+            if r.status_code == 404:  # no page for that month (yet)
                 continue
+            r.raise_for_status()
             pdfs = re.findall(r'href="([^"]+\.pdf)"', r.text)
             if not pdfs:
                 continue
@@ -273,7 +306,7 @@ def scrape_tei(months: list[str]) -> list[dict]:
             try:
                 value = tei_generation(pdf_text(body))
             except ValueError as e:
-                print(f"tei {key}: {e}; reading it as an image")
+                problem("tei", f"{key}: {e}; tried reading it as an image")
                 out += from_extracted("tei", doc, pdfs[0], page, "TEI rate schedule", [key])
                 continue
             raw = re.search(r"Generation Charge\d*\s+PhP/kWh\s+([\d.,()]+)", pdf_text(body)).group(1)
@@ -294,13 +327,16 @@ def from_extracted(utility_id: str, doc: str, url: str, page_url: str, title: st
                    period_hint: str = "") -> list[dict]:
     """Comparable rows from whatever the document turns out to contain. Nothing here knows the layout."""
     from pipeline import billcalc
-    from pipeline.extract import extract
+    from pipeline.extract import NotARateNotice, extract
 
     name = SOURCES.get(utility_id, {}).get("name", utility_id)
     try:
         x = extract(SRC / doc, name, period_hint or "no month given", url)
-    except ValueError as e:  # not a rate document (too long, unreadable): skip it, don't stop the run
+    except NotARateNotice as e:  # too long: skip it, don't stop the run
         print(f"skipped {doc}: {e}")
+        return []
+    except Exception as e:  # no reader here, or the reader failed on this one: leave it for the next run and say so
+        manifest[doc]["unread"] = f"{type(e).__name__}: {e}"[:200]
         return []
     facts = [f for p in x["pages"] for f in p["facts"]]
     base = {"utility_id": utility_id, "doc": doc, "source_url": url, "source_page_url": page_url,
@@ -340,15 +376,17 @@ def scrape_aec(months: list[str]) -> list[dict]:
     base = SOURCES["aec"]["archive"]
     out = []
     with client() as c:
-        listing = c.get(base).text
-        posts = sorted(set(re.findall(r'href="(https://angeleselectric\.com\.ph/[a-z0-9-]*(?:rates?|billing)[a-z0-9-]*/)"', listing)))
+        html = listing(c, base)
+        posts = sorted(set(re.findall(r'href="(https://angeleselectric\.com\.ph/[a-z0-9-]*(?:rates?|billing)[a-z0-9-]*/)"', html)))
         pdfs = set()
         for post in posts:
-            pdfs |= set(re.findall(r'(https://angeleselectric\.com\.ph/wp-content/uploads/\d{4}/\d{2}/[^"\s]+\.pdf)', c.get(post).text))
+            pdfs |= set(re.findall(r'(https://angeleselectric\.com\.ph/wp-content/uploads/\d{4}/\d{2}/[^"\s]+\.pdf)', listing(c, post)))
         # only files uploaded in the months we check (the sidebar links years-old corporate reports on every post)
         recent = {m.replace("-", "/") for m in months}
         for url in sorted(u for u in pdfs if re.search(r"/uploads/(\d{4}/\d{2})/", u).group(1) in recent):
             doc = f"aec/{urlparse(url).path.rsplit('/', 1)[-1]}"
+            if already_read(doc):
+                continue
             fetch(c, url, doc)
             out += from_extracted("aec", doc, url, base, "AEC bill insert", months,
                                   period_hint=re.search(r"/uploads/(\d{4})/(\d{2})/", url).expand(r"\1-\2 (upload month)"))
@@ -361,7 +399,7 @@ def scrape_cedc(months: list[str]) -> list[dict]:
     base = SOURCES["cedc"]["archive"]
     todo = []
     with client() as c:
-        page = c.get(base).text
+        page = listing(c, base)
         current, seen = None, set()
         for m in re.finditer(r'((?:%s)\s+20\d\d)|src="(/sites/default/files/inline-images/[^"]+)"' % "|".join(x.title() for x in MONTHS), page):
             if m.group(1):
@@ -374,6 +412,8 @@ def scrape_cedc(months: list[str]) -> list[dict]:
             seen.add(src)
             url = urljoin(base, src)
             doc = f"cedc/{current}-{src.rsplit('/', 1)[-1]}"
+            if already_read(doc):
+                continue
             fetch(c, url, doc)
             todo.append((doc, url, current))
     # ponytail: 4 parallel reads; the model backend is the bottleneck, raise if the API's rate limit allows
@@ -395,6 +435,8 @@ def scrape_inbox(months: list[str]) -> list[dict]:
         shutil.copy(f, SRC / doc)
         body = (SRC / doc).read_bytes()
         link = f.with_suffix(".url").read_text().strip() if f.with_suffix(".url").exists() else ""
+        if PREVIOUS.get(doc, {}).get("sha256") == hashlib.sha256(body).hexdigest() and already_read(doc):
+            continue
         manifest[doc] = {"url": link or "saved by hand", "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)}
         out += from_extracted(f.parent.name, doc, link, link, "Saved rate post", months)
     return out
@@ -443,6 +485,38 @@ def dedupe(found: list[dict]) -> list[dict]:
     return list(seen.values())
 
 
+def collect(source: str, scrape, months: list[str]) -> list[dict]:
+    """One source, so that one that is down or redesigned doesn't stop the others. Its figures from earlier runs stay;
+    the failure is reported, never passed over: finding no document at all counts as one."""
+    docs = lambda: sum(d.startswith(f"{source}/") for d in manifest)
+    try:
+        rows = scrape(months)
+        if not docs():
+            raise ValueError("no document found; layout changed?")
+        return rows
+    except Exception as e:
+        problem(source, f"{type(e).__name__}: {e}")
+        return []
+
+
+KEY = ("utility_id", "month", "measure", "check_type")
+
+
+def keep_previous(found: list[dict], prev: pd.DataFrame) -> list[dict]:
+    """Add the figures earlier runs collected and this one didn't come across again, so history only grows.
+    compare() sets them against DOE's current value like any other."""
+    have = {tuple(f.get(k, "same") for k in KEY) for f in found}
+    out = list(found)
+    for r in prev.to_dict("records"):
+        if tuple(r[k] for k in KEY) in have or not (SRC / r["doc"]).exists():
+            continue
+        manifest.setdefault(r["doc"], PREVIOUS.get(r["doc"], {"url": r["source_url"], "sha256": r["sha256"]}))
+        out.append({**{k: v for k, v in r.items() if k not in ("doe_value", "abs_diff", "status", "explain", "sha256")},
+                    "source_value": float(r["source_value"]), "grounded": r["grounded"] == "True", "page": int(r["page"]),
+                    "previous": {k: r[k] for k in ("doe_value", "status", "explain")}})
+    return out
+
+
 # ---------- comparison ----------
 
 def compare(found: list[dict]) -> pd.DataFrame:
@@ -484,8 +558,12 @@ def compare(found: list[dict]) -> pd.DataFrame:
             explain = "; ".join(filter(None, [explain, f["note"]]))
         if f.get("conflict"):
             explain = "; ".join(filter(None, [explain, f"Another document disagrees: {f['conflict']}"]))
+        before = f.get("previous")
+        if before and before["status"] == status and (before["doe_value"] == doe == "" or "" not in (before["doe_value"], doe)
+                                                        and float(before["doe_value"]) == float(doe)):
+            explain = before["explain"]  # nothing moved: keep the explanation written when the document was read
         rows.append({"read_by": "text", "check_type": "same", "grounded": True, "breakdown": "", "doc_status": "ok",
-                     **{k: v for k, v in f.items() if k not in ("levels", "conflict", "note")}, "check_type": kind,
+                     **{k: v for k, v in f.items() if k not in ("levels", "conflict", "note", "previous")}, "check_type": kind,
                      "doe_value": doe, "abs_diff": diff, "status": status, "explain": explain,
                      "sha256": manifest[f["doc"]]["sha256"]})
     cols = ["utility_id", "month", "measure", "check_type", "doe_value", "source_value", "abs_diff", "status", "explain",
@@ -552,11 +630,18 @@ FILL_FROM_ARCHIVE = ("meralco", "cedc")
 def main() -> None:
     months = recent_months(date.today(), LOOKBACK)
     window = {u: sorted(set(months) | (set(gap_months(u)) if u in FILL_FROM_ARCHIVE else set())) for u in SOURCES}
-    found = scrape_meralco(window["meralco"]) + scrape_celcor(months) + scrape_tei(months)
-    found += scrape_aec(months) + scrape_cedc(window["cedc"]) + scrape_inbox(months)
-    found = flag_thin_breakdowns(dedupe(drop_mislabels(found)))
+    seed_cache()
+    path = DATA / "qa" / "discrepancies.csv"
+    prev = pd.read_csv(path, dtype=str, keep_default_na=False) if path.exists() else pd.DataFrame(columns=list(KEY))
+    found = []
+    for source, scrape in (("meralco", scrape_meralco), ("celcor", scrape_celcor), ("tei", scrape_tei), ("aec", scrape_aec),
+                           ("cedc", scrape_cedc)):
+        found += collect(source, scrape, window[source])
+    found += scrape_inbox(months)
+    # mislabels are dropped twice: a new "residential" figure may only show itself against an earlier run's generation charge
+    found = flag_thin_breakdowns(drop_mislabels(keep_previous(dedupe(drop_mislabels(found)), prev)))
     disc = compare(found)
-    disc.to_csv(DATA / "qa" / "discrepancies.csv", index=False)
+    disc.to_csv(path, index=False)
     filled = disc[disc.status.str.startswith("doe_missing") & (disc.check_type == "same")]
     filled.assign(doe_note=filled.status.str.extract(r"\((.*)\)")[0])[
         ["utility_id", "month", "measure", "source_value", "doe_note", "read_by", "method", "source_url", "doc", "page"]
@@ -564,7 +649,10 @@ def main() -> None:
     publish_evidence(disc)
     links = audit_links()
     links.to_csv(DATA / "qa" / "source_links.csv", index=False)
-    (SRC / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    (SRC / "manifest.json").write_text(json.dumps({**PREVIOUS, **manifest}, indent=2, sort_keys=True) + "\n")
+    for doc, m in sorted(manifest.items()):
+        if m.get("unread"):
+            print(f"UNREAD {doc}: {m['unread']}")
     print(disc.groupby(["utility_id", "measure"]).status.value_counts().to_string())
     print(links.groupby("kind").http_status.value_counts().to_string())
 

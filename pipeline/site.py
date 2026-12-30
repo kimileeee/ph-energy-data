@@ -105,12 +105,10 @@ def values() -> dict[str, str]:
                 f"{uid}_from": month(c.month.min()), f"{uid}_to": month(c.month.max()),
                 f"{uid}_example_url": latest.source_url,
                 f"{uid}_example_label": f"the {month(latest.month)} {'image' if latest.get('read_by') == 'image' else 'PDF'}"}
-    # documents read by the image reader in this run's checks (the cache can hold older reads)
-    read_docs = set(disc[disc.read_by == "image"].sha256) if "read_by" in disc else set()
-    extracted = [x for p in (RAW / "sources" / "_extract").glob("*.json") if (x := json.loads(p.read_text()))["sha256"] in read_docs]
-    xfacts = [f for x in extracted for pg in x["pages"] for f in pg["facts"]]
-    per |= {"img_docs": n(len(extracted)), "img_facts": n(len(xfacts)),
-            "img_grounded": n(sum(f["grounded"] for f in xfacts))}
+    # counted from the committed checks, not the reader's local cache, so a fresh clone builds the same page
+    img = disc[disc.read_by == "image"]
+    printed = img[img.check_type != "floor"]  # a floor is computed from a whole schedule, not one printed figure
+    per |= {"img_docs": n(img.sha256.nunique()), "img_facts": n(len(printed)), "img_grounded": n(int((printed.grounded == "True").sum()))}
     cres = checked[(checked.utility_id == "celcor") & (checked.measure == "residential")].copy()
     cres["gap"] = cres.doe_value.astype(float) - cres.source_value.astype(float)
     # AEC: DOE's month-on-month change vs the change AEC's own notice states; where they part, how far DOE's level drifts

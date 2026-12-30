@@ -4,6 +4,10 @@
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": "site",
+  "functions": {
+    "api/mcp.js": { "includeFiles": "site/{api/**,data/utility_areas.csv}" }
+  },
+  "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }],
   "headers": [
     {
       "source": "/(.*)",

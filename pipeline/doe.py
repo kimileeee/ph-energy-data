@@ -24,6 +24,7 @@ CLASSES = ["residential", "commercial", "industrial"]
 NUM = re.compile(r"-?\d+(?:\.\d+)?")
 # ponytail: plausibility band for a retail/generation rate in PHP/kWh; values outside are flagged, not dropped.
 PLAUSIBLE = (1.0, 40.0)
+MAX_LOST_SHARE = 0.02  # DOE does withdraw figures, a few at a time; more than this at once isn't that
 
 
 def slug(name: str) -> str:
@@ -113,6 +114,19 @@ def revisions(old: pd.DataFrame, new: pd.DataFrame, names: dict, rows: dict, det
     return pd.DataFrame(out, columns=REV_COLS)
 
 
+def check_not_broken(old: pd.DataFrame, new: pd.DataFrame) -> None:
+    """Refuse a sheet that lost utilities, or figures in bulk: that is a rename, a merger or a broken export, for a person."""
+    gone = sorted(set(old.utility_id) - set(new.utility_id))
+    if gone:
+        raise ValueError(f"DOE's sheet no longer lists {', '.join(gone)}; if renamed or merged, map it in data/utilities.csv")
+    for col in ("rate_php_per_kwh", "generation_charge"):
+        key = ["utility_id", "month", "customer_class"]
+        had = old[old[col].notna()][key].merge(new[key + [col]], on=key, how="left")
+        lost = int(had[col].isna().sum())
+        if lost > MAX_LOST_SHARE * len(had):
+            raise ValueError(f"{lost:,} of {len(had):,} {col} figures are gone from DOE's sheet; that looks like a broken export")
+
+
 def log_revisions(rates: pd.DataFrame, utilities: list[dict]) -> int:
     """Append changed cells to qa/doe_revisions.csv before rates.csv is overwritten, so DOE's earlier figures survive."""
     old_path, log = DATA / "rates.csv", DATA / "qa" / "doe_revisions.csv"
@@ -120,6 +134,7 @@ def log_revisions(rates: pd.DataFrame, utilities: list[dict]) -> int:
         return 0
     old = pd.read_csv(old_path, keep_default_na=False, na_values=[""], dtype={"month": str})
     old[["rate_note", "generation_note"]] = old[["rate_note", "generation_note"]].fillna("")
+    check_not_broken(old, rates)
     manifest = RAW / "manifest.json"
     detected = json.loads(manifest.read_text())["_fetched_at"][:10] if manifest.exists() else ""
     new = revisions(old, rates, {u["utility_id"]: u["doe_name"] for u in utilities},
