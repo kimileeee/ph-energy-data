@@ -40,6 +40,7 @@ OUT = DATA / "extracted"
 OCR_ENGINE = "apple-vision" if sys.platform == "darwin" else "tesseract"
 OCR_SCRIPT = Path(__file__).with_name("ocr.swift")
 MAX_PAGES = 4  # cost guard: rate notices are one or two pages; a long PDF is not a rate notice
+TESSERACT_WIDTH = 1300
 MIN_OCR_WIDTH = 2400  # small web images OCR badly; upscale first
 MODEL = os.environ.get("EXTRACT_MODEL", "claude-sonnet-5-5")
 
@@ -156,8 +157,13 @@ def tesseract_lines(tsv: str) -> list[dict]:
 
 def ocr(image: Path) -> list[dict]:
     if OCR_ENGINE == "tesseract":
-        # psm 11 (sparse text) keeps figures in ruled tables, which the default page layout drops
-        r = subprocess.run(["tesseract", str(image), "-", "--psm", "11", "tsv"], capture_output=True, text=True, timeout=300)
+        # Unlike Vision, Tesseract reads these tables best at a modest size: 32 of 34 printed figures found at 1300 px wide,
+        # 24 at 1900. psm 11 (sparse text) keeps figures in ruled tables, which the default page layout drops.
+        with tempfile.TemporaryDirectory() as tmp, Image.open(image) as img:
+            small = Path(tmp) / "page.png"
+            img.convert("L").resize((TESSERACT_WIDTH, round(img.height * TESSERACT_WIDTH / img.width)), Image.LANCZOS).save(small)
+            r = subprocess.run(["tesseract", str(small), "-", "--psm", "11", "tsv"], capture_output=True, text=True, timeout=300,
+                               env={**os.environ, "OMP_THREAD_LIMIT": "1"})  # pages are read in parallel; its own threads would only fight
         if r.returncode:
             raise RuntimeError(f"OCR failed: {r.stderr[-400:]}")
         return tesseract_lines(r.stdout)

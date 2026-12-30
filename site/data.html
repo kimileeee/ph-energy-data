@@ -51,6 +51,13 @@
     <p class="note">Replace <code id="base"></code> with this site's address once it is deployed.</p>
   </section>
 
+  <section class="card" aria-labelledby="mcp-title">
+    <h2 id="mcp-title">Ask it from an AI assistant</h2>
+    <p class="note">The same data is an MCP server, so Claude, ChatGPT, Cursor or any other MCP client can look up a utility, its rates, how it compares and where DOE's figure differs from the utility's own document. Add this address as a remote or custom connector. It is read-only and needs no sign-in.</p>
+    <pre class="code">https://ph-energy-data.vercel.app/mcp</pre>
+    <p class="note">To hear when the data changes, follow the <a href="https://github.com/kimileeee/ph-energy-data/commits/main/data.atom">feed of data updates</a>.</p>
+  </section>
+
   <section class="card" aria-labelledby="terms-title">
     <h2 id="terms-title">Terms</h2>
     <p class="note">Compiled data: <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-BY 1.0</a>. Code: MIT. Source data stays under its publishers' terms (DOE's rate sheet, PSA's PSGC, the utilities' own documents). Cite as "PH electricity rates (prototype), from DOE's rate sheet", with the build date from <a href="api/stats.json">stats.json</a>. Values are DOE's as entered; read the <a href="methodology.html">methodology</a> before drawing conclusions.</p>

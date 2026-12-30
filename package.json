@@ -1,0 +1,15 @@
+{
+  "name": "ph-energy-data-mcp",
+  "private": true,
+  "type": "module",
+  "description": "Dependencies of api/mcp.js, the only server-side code. The site itself has none.",
+  "scripts": { "test": "node --test api/mcp.test.mjs" },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0"
+  },
+  "engines": { "node": "22.x" }
+}

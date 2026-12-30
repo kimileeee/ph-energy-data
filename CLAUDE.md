@@ -10,6 +10,7 @@ uv run python -m pipeline --offline    # rebuild from data/raw + last data/qa
 uv run python -m pipeline.<step>       # fetch | doe | coverage | geo | verify | publish | report | site
 uv run python -m pipeline.refresh      # what the monthly GitHub Action runs: full run + summary of what changed
 uv run python -m pipeline.test_pipeline
+npm ci && npm test                      # the MCP server (api/mcp.js) against the committed data
 python3 -m http.server 8765 --directory site
 ```
 
@@ -31,6 +32,7 @@ Always use absolute paths in Bash.
 - **Facebook:** no logged-in or headless scraping (Meta's automated-collection terms). Use the inbox (`data/inbox/<utility_id>/`) until a sanctioned route exists.
 - **Every source figure keeps its evidence.** A scraper returns the value *and* where it sits (`locate()` in `verify.py`: page, row text, row and value boxes). A new scraper without evidence doesn't belong on the checks page. When DOE's method is unknown, say so; a mismatch is a question for DOE, not a verdict.
 - **The checks viewer follows the Naga portal's source viewer:** docked beside the table, not a modal; Esc closes; j/k walk rows. Keep it that way.
+- **`api/mcp.js` only reads what `publish.py` wrote** (`site/api/`, `site/data/utility_areas.csv`). No second copy of the data, no figures computed that the API lacks; `npm test` runs it through a real client.
 - **`openapi.json` is generated** (`pipeline/openapi.py`). Add an endpoint there, not by hand, and lint with `npx @redocly/cli@1.34.3 lint site/openapi.json`.
 - **PSGC codes are strings** everywhere (leading zeros). `publish.py` reads code columns with `dtype=str`; keep it so for any new code column.
 - **Don't hand-edit `?v=` stamps** on script/style links; `pipeline/site.py` rewrites them each build.

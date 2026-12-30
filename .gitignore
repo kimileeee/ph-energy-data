@@ -7,3 +7,4 @@ data/raw/doe_rates.xlsx
 .vercel
 data/raw/geo/
 .env*
+node_modules/

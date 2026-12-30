@@ -42,6 +42,10 @@ uv run python -m pipeline.test_pipeline
 python3 -m http.server 8765 --directory site   # then open http://localhost:8765
 ```
 
+### MCP server
+
+`https://ph-energy-data.vercel.app/mcp` serves the published data to any MCP client (Claude: Settings → Connectors → Add custom connector; Claude Code: `claude mcp add --transport http ph-energy https://ph-energy-data.vercel.app/mcp`). Six read-only tools: `find_utility` (name, place or PSGC code), `get_rates`, `compare_rates`, `get_source_checks`, `get_interruptions`, `about_the_data`. It is one Vercel function, `api/mcp.js`, reading the same files as the JSON API, so it updates with every refresh. It answers the 2026-07-28 protocol and 2025-era clients. Test with `npm ci && npm test`.
+
 ### The monthly run
 
 `.github/workflows/refresh-data.yml` runs `python -m pipeline.refresh` on the 15th of each month (and from the **Run workflow** button) and opens a pull request whose text says what changed: new, revised and removed DOE figures, figures read from utilities' documents, gaps filled, and any source that failed. Merging it publishes the data; nothing goes live by itself.

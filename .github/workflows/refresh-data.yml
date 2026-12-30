@@ -9,7 +9,7 @@ on:
     - cron: "23 22 14 * *"
   workflow_dispatch:
   pull_request:
-    paths: ["pipeline/**", "pyproject.toml", "uv.lock", ".github/workflows/refresh-data.yml"]
+    paths: ["pipeline/**", "pyproject.toml", "uv.lock", "api/**", "package*.json", ".github/workflows/refresh-data.yml"]
 
 permissions:
   contents: write
@@ -45,7 +45,7 @@ jobs:
       - name: Show the summary
         run: cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY" && git status --short | head -50
       - name: Check the result
-        run: scripts/check.sh --fast
+        run: scripts/check.sh --fast && npm ci --silent && npm test
 
       - name: Open or update the pull request
         if: github.event_name != 'pull_request' && steps.refresh.outputs.changed == 'true'
