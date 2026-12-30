@@ -17,6 +17,7 @@ permissions:
 
 concurrency:
   group: refresh-data-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   refresh:

@@ -180,6 +180,11 @@ function createServer() {
   return server;
 }
 
+// Read at start-up, so a deployment without its data files fails at once instead of on someone's first question.
+areas();
+for (const u of utilities()) json(`api/rates/${u.utility_id}.json`);
+for (const f of ["stats", "panel", "medians", "checks", "reliability"]) json(`api/${f}.json`);
+
 const handler = createMcpHandler(createServer);
 // Public, read-only data with no cookies or keys: any web page may call it.
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "*" };
