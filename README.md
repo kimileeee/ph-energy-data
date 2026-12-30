@@ -42,6 +42,17 @@ uv run python -m pipeline.test_pipeline
 python3 -m http.server 8765 --directory site   # then open http://localhost:8765
 ```
 
+### The monthly run
+
+`.github/workflows/refresh-data.yml` runs `python -m pipeline.refresh` on the 15th of each month (and from the **Run workflow** button) and opens a pull request whose text says what changed: new, revised and removed DOE figures, figures read from utilities' documents, gaps filled, and any source that failed. Merging it publishes the data; nothing goes live by itself.
+
+- A source that is down or redesigned doesn't stop the others. Its earlier figures stay, the pull request names it, and the run ends red so GitHub emails the owner.
+- History only grows: a figure once collected stays with its evidence after its month leaves the 12-month window.
+- Documents already read are not read again; `python -m pipeline.verify --reread` ignores that.
+- If DOE's sheet comes back without a utility, or missing more than 2% of its figures, the run stops before writing anything.
+- It needs one repository setting (Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*) and, for new image documents (AEC, CEDC), an `ANTHROPIC_API_KEY` Actions secret. Without the key, new images are listed as waiting and are read by the first run that has it.
+- A pull request that touches `pipeline/` rehearses the run against the live sources and commits nothing.
+
 Deploy: Vercel serves `site/` as static files (`vercel.json`: no build step, CORS on `api/`, `data/`, `geo/` and `openapi.json`, a content-security policy that allows only the basemap tiles from outside). The GitHub repo is connected, so a push to `main` redeploys; `vercel deploy --prod` does the same by hand.
 
 Steps, each runnable on its own as `python -m pipeline.<step>`:
@@ -63,7 +74,7 @@ The explorer keeps its whole view in the URL hash (`#du=meralco&class=residentia
 
 ## Reading any document (images, scans, Facebook posts)
 
-`pipeline/extract.py` reads a rate document of any layout without per-site rules: OCR (`pipeline/ocr.swift`, Apple Vision; Tesseract on Linux) → a vision model fills one fixed schema of facts (measure, class, month, level or change, unit, kWh basis, value as printed) → deterministic checks decide what is trusted (the printed value must be in the OCR text, components must add up, levels must be plausible, the same figure in two documents must agree). Failures go to review, not into the data. Results are cached by the file's SHA-256 plus a hash of the prompt and schema.
+`pipeline/extract.py` reads a rate document of any layout without per-site rules: OCR (`pipeline/ocr.swift`, Apple Vision; Tesseract on Linux and in GitHub Actions) → a vision model fills one fixed schema of facts (measure, class, month, level or change, unit, kWh basis, value as printed) → deterministic checks decide what is trusted (the printed value must be in the OCR text, components must add up, levels must be plausible, the same figure in two documents must agree). Failures go to review, not into the data. Results are cached by the file's SHA-256 plus a hash of the prompt and schema.
 
 - Model backend: the Anthropic API when `ANTHROPIC_API_KEY` is set (`EXTRACT_MODEL`, default `claude-sonnet-5-5`), otherwise the local `claude` CLI in headless mode.
 - AEC (bill-insert images) and CEDC (rate-table images) go through it; the text-PDF parsers for Meralco, CELCOR and Tarlac fall back to it when they stop finding their row.

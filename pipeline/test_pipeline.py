@@ -3,10 +3,12 @@
 Run: uv run python -m pipeline.test_pipeline   (also works under pytest)
 """
 
+import io
+
 from pipeline.billcalc import bill
 from pipeline.coverage import acronym_key, area_items, full_key, match_areas, norm
-from pipeline.doe import month_key, parse_value, revisions, slug
-from pipeline.extract import check_sums, ground
+from pipeline.doe import check_not_broken, month_key, parse_value, revisions, slug
+from pipeline.extract import check_sums, ground, tesseract_lines
 from pipeline.reliability import ROW as NEA_ROW, issues as nea_issues, number as nea_number
 from pipeline.outages import Places, barangay_mentions, check_notice, key, list_items, window
 from pipeline.verify import celcor_bills, meralco_bills, tei_generation
@@ -34,6 +36,70 @@ def test_doe_revisions():
     # NDA -> number and number -> number are revisions; blank -> number (month newly compiled) is not; 11 == 11.0
     assert got == {("residential", "2026-10", "NDA", "12.2"), ("generation", "2026-10", "5.39", "8.43"),
                    ("generation", "2026-09", "Jan-16", "17.63")}, got
+
+
+def test_broken_doe_sheet_is_refused():
+    import pandas as pd
+    old = pd.DataFrame([{"utility_id": u, "month": f"2026-{m:02d}", "customer_class": "residential", "rate_php_per_kwh": 11.0,
+                         "generation_charge": 6.0} for u in ("x", "y") for m in range(1, 13)])
+    check_not_broken(old, old)
+    blanked = old.assign(rate_php_per_kwh=old.rate_php_per_kwh.where(old.month < "2026-06"))
+    for bad in (blanked, old[old.utility_id == "x"]):  # figures gone in bulk; a utility gone
+        try:
+            check_not_broken(old, bad)
+        except ValueError:
+            continue
+        raise AssertionError("a broken sheet must stop the run")
+
+
+def test_collected_figures_are_kept():
+    """A source that is down, or a month that left the window, keeps the figures and evidence of earlier runs."""
+    import pandas as pd
+    from pipeline import verify
+    prev = pd.read_csv(verify.DATA / "qa" / "discrepancies.csv", dtype=str, keep_default_na=False)
+    verify.seed_cache()
+    kept = verify.keep_previous([], prev)
+    assert len(kept) == len(prev)
+    disc = pd.read_csv(io.StringIO(verify.compare(kept).to_csv(index=False)), dtype=str, keep_default_na=False)
+    pd.testing.assert_frame_equal(disc, prev.sort_values(["utility_id", "measure", "month", "check_type"]).reset_index(drop=True))
+    # a figure read again replaces the earlier one
+    again = {**kept[0], "source_value": 1.5}
+    out = verify.keep_previous([again], prev)
+    assert len(out) == len(prev) and out[0]["source_value"] == 1.5
+
+    def down(months):
+        raise RuntimeError("503")
+    before = len(verify.PROBLEMS)
+    assert verify.collect("nowhere", down, []) == [] and verify.collect("nowhere", lambda m: [], []) == []
+    assert len(verify.PROBLEMS) == before + 2  # down, and up but listing nothing: both are reported
+    del verify.PROBLEMS[before:]
+
+
+def test_refresh_summary():
+    import pandas as pd
+    from pipeline.refresh import load, summarise
+    old = load()
+    changed, text = summarise(old, old, [], {})
+    assert not changed and "No figure changed" in text
+    rates = old["rates"].copy()
+    i = rates[(rates.customer_class == "residential") & (rates.rate_php_per_kwh == "")].index[0]
+    j = rates[rates.rate_php_per_kwh != ""].index[0]
+    rates.loc[i, "rate_php_per_kwh"], rates.loc[j, "rate_php_per_kwh"] = "12.5", "99"
+    changed, text = summarise(old, {**old, "rates": rates}, [("celcor", "HTTP 500")], {"cedc/x.png": "NoReader: no key"})
+    assert changed and "1 new figures from DOE" in text and "1 figures DOE changed" in text
+    assert "**celcor**: HTTP 500" in text and "cedc/x.png" in text
+
+
+def test_tesseract_lines():
+    head = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"
+    row = lambda *v: "\t".join(map(str, v))
+    tsv = "\n".join([head, row(1, 1, 0, 0, 0, 0, 0, 0, 1000, 500, -1, ""),
+                     row(5, 1, 1, 1, 1, 1, 100, 50, 80, 20, 96, "Generation"), row(5, 1, 1, 1, 1, 2, 185, 50, 60, 20, 90, "Charge"),
+                     row(5, 1, 1, 1, 1, 3, 600, 50, 70, 20, 95, "6.7489")])
+    got = tesseract_lines(tsv)
+    # words of a label join; a figure in the next column keeps its own box
+    assert [l["text"] for l in got] == ["Generation Charge", "6.7489"]
+    assert got[1]["box"] == [0.6, 0.1, 0.67, 0.14]
 
 
 def test_ids():

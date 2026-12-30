@@ -21,7 +21,9 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -34,6 +36,8 @@ from pipeline.fetch import RAW
 DATA = RAW.parent
 CACHE = RAW / "sources" / "_extract"  # gitignored with the rest of the cached sources
 OUT = DATA / "extracted"
+# Apple Vision where Swift is installed (macOS), else Tesseract (Linux, GitHub Actions)
+OCR_ENGINE = "apple-vision" if sys.platform == "darwin" else "tesseract"
 OCR_SCRIPT = Path(__file__).with_name("ocr.swift")
 MAX_PAGES = 4  # cost guard: rate notices are one or two pages; a long PDF is not a rate notice
 MIN_OCR_WIDTH = 2400  # small web images OCR badly; upscale first
@@ -86,6 +90,21 @@ Rules:
 """
 
 
+class NotARateNotice(ValueError):
+    """The document can't be a rate notice, so there is nothing to read and nothing to retry."""
+
+
+class NoReader(RuntimeError):
+    """No model or no OCR on this machine. The document stays unread until a run that has both."""
+
+
+def require_reader() -> None:
+    if not (os.environ.get("ANTHROPIC_API_KEY") or shutil.which("claude")):
+        raise NoReader("no ANTHROPIC_API_KEY and no claude CLI")
+    if not shutil.which("swift" if OCR_ENGINE == "apple-vision" else "tesseract"):
+        raise NoReader(f"{OCR_ENGINE} OCR is not installed")
+
+
 def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -96,7 +115,7 @@ def page_images(doc: Path, workdir: Path) -> list[Path]:
         out = []
         with pdfplumber.open(doc) as pdf:
             if len(pdf.pages) > MAX_PAGES:
-                raise ValueError(f"{doc.name}: {len(pdf.pages)} pages; not a rate notice")
+                raise NotARateNotice(f"{doc.name}: {len(pdf.pages)} pages; not a rate notice")
             for i, page in enumerate(pdf.pages, 1):
                 p = workdir / f"{doc.stem}-p{i}.png"
                 page.to_image(resolution=200).original.convert("RGB").save(p)
@@ -111,7 +130,37 @@ def page_images(doc: Path, workdir: Path) -> list[Path]:
     return [p]
 
 
+def tesseract_lines(tsv: str) -> list[dict]:
+    """Tesseract's word table as text runs in the shape ocr.swift prints: words of one line, split where the gap between
+    them is wider than a table's column gap, so a row's figures keep their own boxes."""
+    rows = [r.split("\t") for r in tsv.splitlines()[1:]]
+    page = next((r for r in rows if r[0] == "1"), None)
+    if page is None:
+        raise RuntimeError("Tesseract returned no page row")
+    W, H = float(page[8]), float(page[9])
+    out, last = [], None
+    for r in rows:
+        if r[0] != "5" or len(r) < 12 or not r[11].strip():
+            continue
+        x, y, w, h = map(float, r[6:10])
+        conf, line = float(r[10]) / 100, tuple(r[1:5])
+        if last and last["line"] == line and x - last["x1"] <= 1.5 * h:
+            last["words"].append(r[11])
+            last |= {"top": min(last["top"], y), "x1": x + w, "bottom": max(last["bottom"], y + h), "conf": min(last["conf"], conf)}
+        else:
+            last = {"line": line, "words": [r[11]], "x0": x, "top": y, "x1": x + w, "bottom": y + h, "conf": conf}
+            out.append(last)
+    return [{"text": " ".join(l["words"]), "conf": l["conf"],
+             "box": [l["x0"] / W, l["top"] / H, l["x1"] / W, l["bottom"] / H]} for l in out]
+
+
 def ocr(image: Path) -> list[dict]:
+    if OCR_ENGINE == "tesseract":
+        # psm 11 (sparse text) keeps figures in ruled tables, which the default page layout drops
+        r = subprocess.run(["tesseract", str(image), "-", "--psm", "11", "tsv"], capture_output=True, text=True, timeout=300)
+        if r.returncode:
+            raise RuntimeError(f"OCR failed: {r.stderr[-400:]}")
+        return tesseract_lines(r.stdout)
     r = subprocess.run(["swift", str(OCR_SCRIPT), str(image)], capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise RuntimeError(f"OCR failed: {r.stderr[-400:]}")
@@ -125,17 +174,21 @@ def read_with_model(image: Path, lines: list[dict], context: dict, prompt: str =
     if os.environ.get("ANTHROPIC_API_KEY"):
         import base64
 
-        import anthropic  # optional dependency for CI
+        import anthropic  # the "reader" extra: uv sync --extra reader
 
         msg = anthropic.Anthropic().messages.create(
-            model=MODEL, max_tokens=8000,
+            model=MODEL, max_tokens=16000,
             tools=[{"name": "record_facts", "description": "Record the extracted facts", "input_schema": schema}],
-            tool_choice={"type": "tool", "name": "record_facts"},
+            tool_choice={"type": "auto"},  # current models refuse a forced tool; the prompt asks for it and the reply is checked
             messages=[{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": "image/png",
                                              "data": base64.b64encode(image.read_bytes()).decode()}},
-                {"type": "text", "text": prompt.replace(f"Read the image at: {image}", "The image is attached.")}]}])
-        return next(b.input for b in msg.content if b.type == "tool_use")
+                {"type": "text", "text": prompt.replace(f"Read the image at: {image}", "The image is attached.")
+                 + "\n\nReturn the result by calling the record_facts tool once, with every fact in that one call."}]}])
+        call = next((b for b in msg.content if b.type == "tool_use"), None)
+        if msg.stop_reason != "tool_use" or call is None:  # cut off, refused, or answered in prose: not a reading
+            raise RuntimeError(f"model returned no facts (stop_reason {msg.stop_reason})")
+        return call.input
     r = subprocess.run(
         ["claude", "-p", prompt, "--output-format", "json", "--json-schema", json.dumps(schema),
          "--model", MODEL, "--allowedTools", "Read", "--add-dir", str(image.parent)],
@@ -196,6 +249,7 @@ def extract(doc: Path, utility: str, period_hint: str, url: str) -> dict:
     cached = CACHE / f"{key}-{version}.json"
     if cached.exists():
         return json.loads(cached.read_text())
+    require_reader()
     with tempfile.TemporaryDirectory() as tmp:
         result = {"document": str(doc.relative_to(RAW / "sources")), "sha256": key, "source_url": url, "utility": utility, "pages": []}
         for pno, img in enumerate(page_images(doc, Path(tmp)), 1):
@@ -211,7 +265,7 @@ def extract(doc: Path, utility: str, period_hint: str, url: str) -> dict:
         result["grounded_share"] = round(sum(f["grounded"] for f in all_facts) / max(1, len(all_facts)), 3)
         result["status"] = ("review" if not all_facts or any(not c["ok"] for c in result["checks"]) or result["grounded_share"] < 0.8
                             else "ok")
-        result["engine"] = {"ocr": "apple-vision", "model": MODEL,
+        result["engine"] = {"ocr": OCR_ENGINE, "model": MODEL,
                             "backend": "anthropic-api" if os.environ.get("ANTHROPIC_API_KEY") else "claude-cli"}
     CACHE.mkdir(parents=True, exist_ok=True)
     for old in CACHE.glob(f"{key}-*.json"):  # reads made with an older prompt or schema
